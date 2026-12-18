@@ -82,6 +82,7 @@ public class SwiftGoogleCastPlugin: NSObject, GCKLoggerDelegate, FlutterPlugin, 
       registrar.addMethodCallDelegate(instance, channel: instance.channel!)
       
       // Register all specialized method channels for Cast features
+      FlutterChannelGate.shared.engineAttached()
       FGCSessionManagerMethodChannel.register(with: registrar)
       FGCSessionMethodChannel.register(with: registrar)
       FGCDiscoveryManagerMethodChannel.register(with: registrar)

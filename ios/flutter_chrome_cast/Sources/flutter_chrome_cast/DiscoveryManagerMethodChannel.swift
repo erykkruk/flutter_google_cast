@@ -193,7 +193,7 @@ class FGCDiscoveryManagerMethodChannel : UIResponder, GCKDiscoveryManagerListene
     /// containing device information and its discovery index.
     public func didUpdateDeviceList() {
         
-        channel!.invokeMethod("onDevicesChanged" , arguments: devices.sorted{
+        let arguments = devices.sorted{
             a,b in
             return a.key > b.key
         }.map{
@@ -201,7 +201,11 @@ class FGCDiscoveryManagerMethodChannel : UIResponder, GCKDiscoveryManagerListene
             var dict =  device.value.toDict()
             dict["index"] = device.key
             return dict
-        })
+        }
+        // Through the gate: discovery keeps running (passive) in the background.
+        FlutterChannelGate.shared.send(key: "discovery_manager.onDevicesChanged") {
+            self.channel!.invokeMethod("onDevicesChanged" , arguments: arguments)
+        }
     }
     
 }

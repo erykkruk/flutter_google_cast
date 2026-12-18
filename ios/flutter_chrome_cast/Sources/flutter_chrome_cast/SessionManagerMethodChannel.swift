@@ -104,6 +104,9 @@ public class FGCSessionManagerMethodChannel : UIResponder, FlutterPlugin, GCKSes
         let instance = FGCSessionManagerMethodChannel.instance
         
         instance.channel =  FlutterMethodChannel(name: "google_cast.session_manager", binaryMessenger: registrar.messenger())
+        // A new engine means a new Dart side that has seen no session yet:
+        // the next state must reach it even if it equals the last one sent.
+        instance._lastEmittedConnectionState = nil
         
         registrar.addMethodCallDelegate(instance, channel: instance.channel!)
     }
@@ -516,7 +519,7 @@ public class FGCSessionManagerMethodChannel : UIResponder, FlutterPlugin, GCKSes
         // Explicitly notify Flutter that the session is gone. We bypass
         // onSessionChanged(nil) because its dedup check would silently skip
         // the emission when no previous null has been tracked.
-        channel?.invokeMethod("onCurrentSessionChanged", arguments: nil)
+        deliverSessionChanged(nil)
 
         // Re-add listener
         sessionManager.add(self)
@@ -541,7 +544,7 @@ public class FGCSessionManagerMethodChannel : UIResponder, FlutterPlugin, GCKSes
         
         var dict = session.toDict()
         dict["connectionState"] = GCKConnectionState.disconnecting.rawValue
-        channel?.invokeMethod("onCurrentSessionChanged", arguments: dict)
+        deliverSessionChanged(dict)
     }
     
     /// Notifies Flutter of session state changes
@@ -564,7 +567,16 @@ public class FGCSessionManagerMethodChannel : UIResponder, FlutterPlugin, GCKSes
         }
         _lastEmittedConnectionState = currentState
         
-        channel?.invokeMethod("onCurrentSessionChanged", arguments: session?.toDict())
+        deliverSessionChanged(session?.toDict())
+    }
+
+    /// Sends the session snapshot through `FlutterChannelGate`: never while the
+    /// app is in the background or the engine is gone (the `didSuspend`
+    /// background crash); the latest snapshot is delivered on return.
+    private func deliverSessionChanged(_ arguments: [String: Any]?) {
+        FlutterChannelGate.shared.send(key: "session_manager.onCurrentSessionChanged") {
+            self.channel?.invokeMethod("onCurrentSessionChanged", arguments: arguments)
+        }
     }
     
 }

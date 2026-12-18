@@ -362,7 +362,9 @@ class RemoteMediaClienteMethodChannel :UIResponder, FlutterPlugin, GCKRemoteMedi
         var data = mediaStatus?.toMap()
         applyContentIDFallback(&data)
 
-        channel?.invokeMethod("onUpdateMediaStatus", arguments:data)
+        FlutterChannelGate.shared.send(key: "remote_media_client.onUpdateMediaStatus") {
+            self.channel?.invokeMethod("onUpdateMediaStatus", arguments:data)
+        }
         if client.mediaStatus?.idleReason == .finished {
          onSessionEnd()
         }
@@ -451,10 +453,13 @@ class RemoteMediaClienteMethodChannel :UIResponder, FlutterPlugin, GCKRemoteMedi
     
     private func updateQueueItems() {
         
-        channel?.invokeMethod("updateQueueItems", arguments: orderedQueueItems.map{
+        let arguments = orderedQueueItems.map{
             queueItem in
             queueItem.toMap()
-        })
+        }
+        FlutterChannelGate.shared.send(key: "remote_media_client.updateQueueItems") {
+            self.channel?.invokeMethod("updateQueueItems", arguments: arguments)
+        }
     }
     
     public func onSessionEnd(){
@@ -485,7 +490,10 @@ class RemoteMediaClienteMethodChannel :UIResponder, FlutterPlugin, GCKRemoteMedi
         self.positionTimer = nil
         
         self.positionTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true){_ in
-            self.channel?.invokeMethod("onUpdatePlayerPosition", arguments: Int(self.currentRemoteMediaCliente?.approximateStreamPosition() ?? 0))
+            let position = Int(self.currentRemoteMediaCliente?.approximateStreamPosition() ?? 0)
+            FlutterChannelGate.shared.send(key: "remote_media_client.onUpdatePlayerPosition") {
+                self.channel?.invokeMethod("onUpdatePlayerPosition", arguments: position)
+            }
 
             
         }
